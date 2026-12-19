@@ -54,7 +54,6 @@ Course review materials for Artificial Intelligence and Computational Science at
 2. 按 `课件/` 章节顺序梳理知识点，建立知识框架。
 3. 结合 `复习/` 中的讲义与串讲资料强化重点、查漏补缺。
 4. 用 `题库/` 的离线题库自测，或配合 `试题/` 题库与答案解析核对。
-5. `实验/` 与 `作业/` 供实验报告撰写及平时作业参考。
 
 ## 资料说明
 
