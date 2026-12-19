@@ -109,11 +109,18 @@ button, input, textarea { font-family: inherit; }
   padding: 8px 12px; font-size: .88rem; background: var(--card); color: var(--text); margin-bottom: 14px; }
 .search:focus { outline: none; border-color: var(--accent); }
 
-/* 统计面板 */
-.stats { display: none; background: var(--card); border: 1px solid var(--border);
-  border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
-.stats.open { display: block; }
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+/* 统计面板（置于题目下方，默认展开，可折叠） */
+.stats { background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 2px 18px 16px; margin-top: 16px; box-shadow: var(--shadow); }
+.stats-head { display: flex; align-items: center; gap: 8px; width: 100%;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  font-size: .86rem; font-weight: 600; padding: 12px 0; text-align: left; }
+.stats-head:hover { color: var(--accent); }
+.stats-head .caret { display: inline-block; font-size: .75rem; transition: transform .18s; }
+.stats.collapsed .stats-head .caret { transform: rotate(-90deg); }
+.stats-brief { margin-left: auto; font-size: .78rem; font-weight: 400; color: var(--accent); white-space: nowrap; }
+.stats.collapsed .stats-body { display: none; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 4px 0 12px; }
 .stat-box { background: var(--soft); border-radius: 10px; padding: 12px; text-align: center; }
 .stat-box b { display: block; font-size: 1.35rem; color: var(--accent); }
 .stat-box span { font-size: .74rem; color: var(--muted); }
@@ -169,7 +176,7 @@ body[data-view="practice"] .q { display: none; }
 body[data-view="practice"] .q.current { display: block; }
 body[data-view="practice"] .filters, body[data-view="practice"] .search,
 body[data-view="browse"] .bottom-nav { display: none; }
-body[data-view="practice"] .stats.open ~ #qlist .q.current { display: block; }
+/* 统计面板在题目下方，不受刷题模式显隐影响；折叠时只留标题条 */
 
 /* 底部翻题条 */
 .bottom-nav { position: fixed; bottom: 0; left: 258px; right: 0; z-index: 15;
@@ -241,16 +248,6 @@ body[data-view="practice"] .stats.open ~ #qlist .q.current { display: block; }
       <button class="btn on" id="auto-next">自动跳题：开</button>
       <button class="btn" id="precise">模糊：任一命中</button>
       <span class="prog" id="progress">已答 0/1432</span>
-    </div>
-
-    <div class="stats" id="stats">
-      <div class="stats-grid">
-        <div class="stat-box"><b id="st-done">0</b><span>已做</span></div>
-        <div class="stat-box"><b id="st-undone">1432</b><span>未做</span></div>
-        <div class="stat-box"><b id="st-wrong">0</b><span>错题</span></div>
-        <div class="stat-box"><b id="st-acc">—</b><span>正确率</span></div>
-      </div>
-      <div class="stats-table" id="stats-table"></div>
     </div>
 
     <div id="browse-tools" style="display:none">
@@ -2236,6 +2233,22 @@ y = wᵀh + b = (-1)×0 + 1×1 + 0 = 1
 <article class="q" data-no="1432" data-type="single" data-ch="c3" data-terms="[&quot;磁盘碎片整理&quot;]" data-subj="ai"><div class="qhead"><span class="qno">#1432</span><span class="qmeta">单选 · 第3章 人工智能的计算基础 · 磁盘管理</span><span class="qstat"></span><button type="button" class="qmark" title="收藏">☆</button></div><div class="qstem">在 Windows 的系统工具中，（ ）可以将零散的可用空间组织成连续的可用空间。</div><button type="button" class="opt" data-k="a"><span class="ol">a.</span> 磁盘空间管理</button><button type="button" class="opt" data-k="b"><span class="ol">b.</span> 磁盘扫描程序</button><button type="button" class="opt" data-k="c" data-correct="1"><span class="ol">c.</span> 磁盘碎片整理</button><button type="button" class="opt" data-k="d"><span class="ol">d.</span> 备份</button><div class="ans"><div class="ans-row"><span class="tag">答案</span><div>磁盘碎片整理</div></div><div class="ans-row"><span class="tag">解析</span><div>磁盘碎片整理工具把磁盘上零散的可用空间整理成连续空间，提升访问效率。</div></div></div></article>
     </div>
     <div class="empty" id="empty" style="display:none">当前筛选下没有题目，试试切换章节或清除筛选。</div>
+
+    <div class="stats" id="stats">
+      <button class="stats-head" id="stats-head" type="button" aria-expanded="true" title="点击折叠 / 展开统计">
+        <span class="caret">▾</span><span>学习统计</span>
+        <span class="stats-brief" id="stats-brief">已做 0 · 未做 1432 · 错题 0 · 正确率 —</span>
+      </button>
+      <div class="stats-body">
+        <div class="stats-grid">
+          <div class="stat-box"><b id="st-done">0</b><span>已做</span></div>
+          <div class="stat-box"><b id="st-undone">1432</b><span>未做</span></div>
+          <div class="stat-box"><b id="st-wrong">0</b><span>错题</span></div>
+          <div class="stat-box"><b id="st-acc">—</b><span>正确率</span></div>
+        </div>
+        <div class="stats-table" id="stats-table"></div>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -2386,7 +2399,7 @@ y = wᵀh + b = (-1)×0 + 1×1 + 0 = 1
     precise: !!S.set.precise,
     filters: S.filters || { ch: "all", type: "", search: "", onlyWrong: false, onlyFav: false, onlyUndone: false },
     pool: [], pos: 0,
-    autoTimer: null, statsOpen: false, sheetEl: null
+    autoTimer: null, statsOpen: true, sheetEl: null
   };
   // 答题会话态（不存盘）：每题本次作答 {picked,text}
   var session = {};
@@ -2473,6 +2486,7 @@ y = wᵀh + b = (-1)×0 + 1×1 + 0 = 1
     var s = computeStats();
     setText("st-done", String(s.done)); setText("st-undone", String(s.undone));
     setText("st-wrong", String(s.wrongQ)); setText("st-acc", pct(s.accuracy));
+    setText("stats-brief", "已做 " + s.done + " · 未做 " + s.undone + " · 错题 " + s.wrongQ + " · 正确率 " + pct(s.accuracy));
     var table = document.getElementById("stats-table");
     if (table) {
       var html = '<div class="stats-row head"><span>题型</span><span>已做 / 总数</span><span>错题</span><span>正确率</span></div>';
@@ -2671,13 +2685,24 @@ y = wᵀh + b = (-1)×0 + 1×1 + 0 = 1
     var vb = t.closest("[data-view-btn]");
     if (vb) { setView(vb.getAttribute("data-view-btn")); closeSidebar(); return; }
 
+    if (t.closest("#stats-head")) {
+      var st = document.getElementById("stats");
+      state.statsOpen = !state.statsOpen;
+      st.classList.toggle("collapsed", !state.statsOpen);
+      document.getElementById("stats-head").setAttribute("aria-expanded", String(state.statsOpen));
+      return;
+    }
+
     var act = t.closest("[data-act]");
     if (act) {
       var a = act.getAttribute("data-act");
       if (a === "stats") {
+        var sp = document.getElementById("stats");
         state.statsOpen = !state.statsOpen;
-        document.getElementById("stats").classList.toggle("open", state.statsOpen);
+        sp.classList.toggle("collapsed", !state.statsOpen);
+        document.getElementById("stats-head").setAttribute("aria-expanded", String(state.statsOpen));
         renderStats();
+        if (state.statsOpen) sp.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } else if (a === "wrong" || a === "fav" || a === "undone") {
         var key = a === "wrong" ? "onlyWrong" : (a === "fav" ? "onlyFav" : "onlyUndone");
         state.filters[key] = !state.filters[key];
