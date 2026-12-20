@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: 打包全库 zip
         env:
