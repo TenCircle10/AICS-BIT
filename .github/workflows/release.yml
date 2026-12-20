@@ -1,0 +1,54 @@
+name: 发布归档 Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 打包全库 zip
+        env:
+          PACK_DIR: ${{ runner.temp }}
+        run: |
+          OUT="$PACK_DIR/AICS-BIT-全库归档.zip"
+          zip -rq "$OUT" . -x '.git/*' '.github/*' './.git/*' './.github/*' 'AICS-BIT-*'
+          echo "=== zip 内文件数 ==="
+          unzip -Z1 "$OUT" | wc -l
+          if unzip -Z1 "$OUT" | grep -E '(^|/)\.(git|github)/'; then
+            echo "错误：打包误含 .git 或 .github 元数据" >&2
+            exit 1
+          fi
+          cp "$OUT" 'AICS-BIT-全库归档.zip'
+
+      - name: 准备离线题库单文件
+        run: cp '题库/index.html' 'AICS-BIT-离线题库.html'
+
+      - name: 写发布说明
+        run: |
+          cat > RELEASE_NOTES.md <<'EOF'
+          本归档库不再新增内容，直接打包发布，包含两份可下载文件：
+
+          - **AICS-BIT-离线题库.html**：1432 题单文件离线刷题器，下载后双击用浏览器打开即可作答，无需联网或安装；支持逐题刷、断点续做、错题本（连对 3 次移出）、收藏、统计、答题卡、题目反馈。
+          - **AICS-BIT-全库归档.zip**：仓库全部课程资料（课件、复习、试题、大纲、题库、README 与许可文件），不含 `.git` 与工作流元数据，解压即可使用。
+
+          许可：离线题库代码 MIT，原创整理内容 CC BY-NC-SA 4.0，第三方课件与真题回忆归原权利人所有，仅作个人学习交流。
+          EOF
+
+      - name: 创建 Release 并上传资产
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "人工智能与计算科学 · 课程归档 ${GITHUB_REF_NAME}" \
+            --notes-file RELEASE_NOTES.md \
+            'AICS-BIT-离线题库.html' 'AICS-BIT-全库归档.zip'
