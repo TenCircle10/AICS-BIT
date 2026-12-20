@@ -55,6 +55,13 @@ Course review materials for Artificial Intelligence and Computational Science at
 3. 结合 `复习/` 中的讲义与串讲资料强化重点、查漏补缺。
 4. 用 `题库/` 的离线题库自测，或配合 `试题/` 题库与答案解析核对。
 
+## 相关资源
+
+除了本仓库整理的课程资料与离线题库，也有一些其他人工智能题库与学习资料可以参考：
+
+- [BITShare](https://www.bitshare.com.cn/) —— 北理工学习资料分享站，含课程资料与复习题库
+- [dajiba](https://github.com/JunBzG/dajiba) —— 开源刷题与题库项目，本离线题库的错题本、刷题模式等设计参考了它
+
 ## 资料说明
 
 - 本仓库为个人课程资料整理，来源包括课程课件、公开复习资料及同学分享。
