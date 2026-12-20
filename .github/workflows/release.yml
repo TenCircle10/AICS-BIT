@@ -55,7 +55,28 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "人工智能与计算科学 · 课程归档 ${GITHUB_REF_NAME}" \
-            --notes-file RELEASE_NOTES.md \
-            'AICS-BIT-离线题库.html' 'AICS-BIT-全库归档.zip'
+          set -e
+          API="https://api.github.com/repos/${GITHUB_REPOSITORY}"
+          PAYLOAD=$(jq -n \
+            --arg tag "${GITHUB_REF_NAME}" \
+            --arg name "人工智能与计算科学 · 课程归档 ${GITHUB_REF_NAME}" \
+            --arg body "$(cat RELEASE_NOTES.md)" \
+            '{tag_name:$tag, name:$name, body:$body, target_commitish:"main"}')
+          echo "$PAYLOAD" | curl -sSL -X POST "$API/releases" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            --data-binary @- -o release.json -w "HTTP %{http_code}\n" || { cat release.json; exit 1; }
+          cat release.json | jq -e '.id' >/dev/null || { cat release.json; exit 1; }
+          ID=$(jq -r '.id' release.json)
+          echo "Release ID: $ID"
+          for f in 'AICS-BIT-离线题库.html' 'AICS-BIT-全库归档.zip'; do
+            NAME=$(basename "$f")
+            ENC=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "$NAME")
+            echo "上传: $NAME"
+            curl -fsSL -X POST "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${ID}/assets?name=${ENC}" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@$f" -o upload.json -w "HTTP %{http_code}\n" || { cat upload.json; exit 1; }
+          done
