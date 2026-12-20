@@ -13,27 +13,32 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: 检出仓库
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: 下载仓库源码归档
+        env:
+          PACK_DIR: ${{ runner.temp }}
+        run: |
+          mkdir -p "$PACK_DIR/src"
+          curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.zip" -o "$PACK_DIR/src.zip"
+          unzip -q "$PACK_DIR/src.zip" -d "$PACK_DIR/src"
+          echo "=== 解压结果 ==="
+          ls -1 "$PACK_DIR/src"
 
       - name: 打包全库 zip
         env:
           PACK_DIR: ${{ runner.temp }}
         run: |
+          TOP="$(ls -1 "$PACK_DIR/src" | head -1)"
+          rm -rf "$PACK_DIR/src/$TOP/.github" "$PACK_DIR/src/$TOP/.git"
           OUT="$PACK_DIR/AICS-BIT-全库归档.zip"
-          zip -rq "$OUT" . -x '.git/*' '.github/*' './.git/*' './.github/*' 'AICS-BIT-*'
+          (cd "$PACK_DIR/src/$TOP" && zip -rq "$OUT" .)
           echo "=== zip 内文件数 ==="
           unzip -Z1 "$OUT" | wc -l
-          if unzip -Z1 "$OUT" | grep -E '(^|/)\.(git|github)/'; then
-            echo "错误：打包误含 .git 或 .github 元数据" >&2
-            exit 1
-          fi
           cp "$OUT" 'AICS-BIT-全库归档.zip'
 
-      - name: 准备离线题库单文件
-        run: cp '题库/index.html' 'AICS-BIT-离线题库.html'
+      - name: 准备离线题库单文件 HTML
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/%E9%A2%98%E5%BA%93/index.html" -o 'AICS-BIT-离线题库.html'
+          echo "HTML 大小: $(wc -c < 'AICS-BIT-离线题库.html') bytes"
 
       - name: 写发布说明
         run: |
