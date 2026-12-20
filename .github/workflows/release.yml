@@ -29,54 +29,57 @@ jobs:
         run: |
           TOP="$(ls -1 "$PACK_DIR/src" | head -1)"
           rm -rf "$PACK_DIR/src/$TOP/.github" "$PACK_DIR/src/$TOP/.git"
-          OUT="$PACK_DIR/AICS-BIT-全库归档.zip"
+          OUT="$PACK_DIR/AICS-BIT-Full-Archive.zip"
           (cd "$PACK_DIR/src/$TOP" && zip -rq "$OUT" .)
           echo "=== zip 内文件数 ==="
           unzip -Z1 "$OUT" | wc -l
-          cp "$OUT" 'AICS-BIT-全库归档.zip'
+          cp "$OUT" 'AICS-BIT-Full-Archive.zip'
 
       - name: 准备离线题库单文件 HTML
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/%E9%A2%98%E5%BA%93/index.html" -o 'AICS-BIT-离线题库.html'
-          echo "HTML 大小: $(wc -c < 'AICS-BIT-离线题库.html') bytes"
+          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/%E9%A2%98%E5%BA%93/index.html" -o 'AICS-BIT-Offline-Quiz.html'
+          echo "HTML 大小: $(wc -c < 'AICS-BIT-Offline-Quiz.html') bytes"
 
       - name: 写发布说明
         run: |
           cat > RELEASE_NOTES.md <<'EOF'
           本归档库不再新增内容，直接打包发布，包含两份可下载文件：
 
-          - **AICS-BIT-离线题库.html**：1432 题单文件离线刷题器，下载后双击用浏览器打开即可作答，无需联网或安装；支持逐题刷、断点续做、错题本（连对 3 次移出）、收藏、统计、答题卡、题目反馈。
-          - **AICS-BIT-全库归档.zip**：仓库全部课程资料（课件、复习、试题、大纲、题库、README 与许可文件），不含 `.git` 与工作流元数据，解压即可使用。
+          - **AICS-BIT-Offline-Quiz.html**：1432 题单文件离线刷题器，下载后双击用浏览器打开即可作答，无需联网或安装；支持逐题刷、断点续做、错题本（连对 3 次移出）、收藏、统计、答题卡、题目反馈。
+          - **AICS-BIT-Full-Archive.zip**：仓库全部课程资料（课件、复习、试题、大纲、题库、README 与许可文件），不含 `.git` 与工作流元数据，解压即可使用。
 
           许可：离线题库代码 MIT，原创整理内容 CC BY-NC-SA 4.0，第三方课件与真题回忆归原权利人所有，仅作个人学习交流。
           EOF
 
-      - name: 创建 Release 并上传资产
+      - name: 创建或更新 Release 并上传资产
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           API="https://api.github.com/repos/${GITHUB_REPOSITORY}"
-          PAYLOAD=$(jq -n \
-            --arg tag "${GITHUB_REF_NAME}" \
-            --arg name "人工智能与计算科学 · 课程归档 ${GITHUB_REF_NAME}" \
-            --arg body "$(cat RELEASE_NOTES.md)" \
-            '{tag_name:$tag, name:$name, body:$body, target_commitish:"main"}')
-          echo "$PAYLOAD" | curl -sSL -X POST "$API/releases" \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Content-Type: application/json" \
-            --data-binary @- -o release.json -w "HTTP %{http_code}\n" || { cat release.json; exit 1; }
-          cat release.json | jq -e '.id' >/dev/null || { cat release.json; exit 1; }
-          ID=$(jq -r '.id' release.json)
+          H=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          if curl -fsSL "${H[@]}" "$API/releases/tags/${GITHUB_REF_NAME}" -o release.json -w "GET release HTTP %{http_code}\n"; then
+            ID=$(jq -r '.id' release.json)
+            echo "已有 Release ID: $ID，清理旧资产"
+            for AID in $(jq -r '.assets[].id' release.json); do
+              curl -fsSL -X DELETE "${H[@]}" "$API/releases/assets/$AID" -w "DELETE asset HTTP %{http_code}\n"
+            done
+            PAYLOAD=$(jq -n --arg body "$(cat RELEASE_NOTES.md)" '{body:$body}')
+            echo "$PAYLOAD" | curl -fsSL -X PATCH "${H[@]}" -H "Content-Type: application/json" \
+              "$API/releases/$ID" --data-binary @- -o release.json -w "PATCH HTTP %{http_code}\n"
+          else
+            PAYLOAD=$(jq -n --arg tag "${GITHUB_REF_NAME}" \
+              --arg name "人工智能与计算科学 · 课程归档 ${GITHUB_REF_NAME}" \
+              --arg body "$(cat RELEASE_NOTES.md)" \
+              '{tag_name:$tag, name:$name, body:$body, target_commitish:"main"}')
+            echo "$PAYLOAD" | curl -fsSL -X POST "${H[@]}" -H "Content-Type: application/json" \
+              "$API/releases" --data-binary @- -o release.json -w "POST HTTP %{http_code}\n"
+            ID=$(jq -r '.id' release.json)
+          fi
           echo "Release ID: $ID"
-          for f in 'AICS-BIT-离线题库.html' 'AICS-BIT-全库归档.zip'; do
-            NAME=$(basename "$f")
-            ENC=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "$NAME")
-            echo "上传: $NAME"
-            curl -fsSL -X POST "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${ID}/assets?name=${ENC}" \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              -H "Content-Type: application/octet-stream" \
-              --data-binary "@$f" -o upload.json -w "HTTP %{http_code}\n" || { cat upload.json; exit 1; }
+          for f in 'AICS-BIT-Offline-Quiz.html' 'AICS-BIT-Full-Archive.zip'; do
+            echo "上传: $f"
+            curl -fsSL -X POST "${H[@]}" -H "Content-Type: application/octet-stream" \
+              "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${ID}/assets?name=${f}" \
+              --data-binary "@$f" -o upload.json -w "UPLOAD HTTP %{http_code}\n" || { cat upload.json; exit 1; }
           done

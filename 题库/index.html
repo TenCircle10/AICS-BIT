@@ -2893,6 +2893,7 @@ y = wᵀh + b = (-1)×0 + 1×1 + 0 = 1
       sess.text = v; commit(q, undefined); return;
     }
     if (e.key === "Escape") { closeSheet(); closeFeedback(); closeSidebar(); return; }
+    if (document.getElementById("fb-modal").classList.contains("open")) return;
     if (state.view === "practice" && !/INPUT|TEXTAREA/.test(e.target.tagName)) {
       if (e.key === "ArrowLeft") go(state.pos - 1);
       else if (e.key === "ArrowRight" || e.key === "Enter") go(state.pos + 1);
